@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MOCO ダンスジャンル遷移ビューア</title>
+  <link rel="stylesheet" href="style.css" />
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+  <script src="search.js" defer></script>
+  <script src="sketch.js" defer></script>
+  <script src="tsne.js" defer></script>
+  <script src="loadcsv.js" defer></script>
+</head>
+
+<body>
+  <div id="controls">
+    <label for="videoPart1">ジャンル</label>
+    <select id="videoPart1"></select>
+    <span id="videoPart2">sFM</span>
+    <span id="videoPart3">cAll</span>
+    <label for="videoPart4">動画</label>
+    <select id="videoPart4"></select>
+    <button id="loadVideo">Load Video</button>
+    <span id="output"></span>
+
+    <span id="scatter-controls">
+      <label for="scatterSelect">散布図タイプ</label>
+      <select id="scatterSelect">
+        <option value="compressed_feature_vectors_individual_clips_tsne.csv">t-SNE</option>
+        <option value="compressed_feature_vectors_individual_clips_umap.csv">UMAP</option>
+        <option value="compressed_feature_vectors_individual_clips_pca.csv">PCA</option>
+      </select>
+    </span>
+  </div>
+
+  <div id="main-container">
+    <div id="left-container">
+      <div id="video-container">
+        <video id="videoPlayer" controls>
+          <source id="videoSource" src="" type="video/mp4" />
+          Your browser does not support the video tag.
+        </video>
+      </div>
+      <div id="sketch-container"></div>
+    </div>
+    <div id="tsne-container">
+      <div id="slider-controls">
+        <label>過去（実線）の点の数: <span id="backwardCountLabel">5</span></label>
+        <input type="range" id="backwardCountSlider" min="1" max="50" value="5">
+        <label>未来（点線）の点の数: <span id="forwardCountLabel">5</span></label>
+        <input type="range" id="forwardCountSlider" min="1" max="50" value="5">
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      initialize(); // ジャンル・動画のドロップダウンを作る
+
+      const videoPlayer = document.getElementById("videoPlayer");
+      const scatterSelect = document.getElementById("scatterSelect");
+
+      // 動画を読み込み、全体の startFraction（0〜1）の位置から再生する
+      window.loadAndPlayVideo = function (videoSrc, startFraction = 0) {
+        const sameVideo = videoPlayer.currentSrc &&
+          decodeURI(videoPlayer.currentSrc).endsWith("/" + videoSrc);
+        const playFrom = () => {
+          if (videoPlayer.duration > 0) videoPlayer.currentTime = startFraction * videoPlayer.duration;
+          videoPlayer.play().catch(e => {
+            if (e.name !== "AbortError") console.error("再生エラー:", e);
+          });
+        };
+        if (sameVideo && videoPlayer.readyState >= 1) {
+          playFrom();
+          return;
+        }
+        videoPlayer.onloadedmetadata = playFrom;
+        videoPlayer.onerror = () => {
+          document.getElementById("output").textContent =
+            `動画が見つかりません: ${videoSrc}（README の「動画の置き場所」を確認してください）`;
+        };
+        document.getElementById("output").textContent = "";
+        videoPlayer.src = videoSrc;
+        document.getElementById("videoSource").src = videoSrc;
+        videoPlayer.load();
+      };
+
+      function loadScatter() {
+        loadTSNECSV(scatterSelect.value)
+          .then((data) => setupTSNEPlot(data))
+          .catch((e) => console.error(e));
+      }
+      loadScatter();
+      scatterSelect.addEventListener("change", loadScatter);
+    });
+
+    // スペースキーで再生・一時停止
+    document.addEventListener("keydown", function (event) {
+      if (event.code === "Space" && event.target.tagName !== "SELECT") {
+        event.preventDefault();
+        const video = document.getElementById("videoPlayer");
+        video.paused ? video.play() : video.pause();
+      }
+    });
+  </script>
+</body>
+</html>

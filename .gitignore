@@ -1,0 +1,15 @@
+# 動画はリポジトリに含めない（AIST Dance Video Database から各自で入手）
+video/*
+!video/README.txt
+*.mp4
+*.avi
+*.mov
+
+# サムネイル（動画から切り出した画像）
+thumbnails/
+
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
